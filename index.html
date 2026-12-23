@@ -40,6 +40,8 @@
   }
   .icon-btn:hover{color:var(--ink); background:#eceee9}
   #capacity{font:11px ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.08em; white-space:nowrap}
+  #total{font:600 12px ui-monospace,Menlo,monospace; color:var(--ink); white-space:nowrap; cursor:default}
+  #total:empty{display:none}
   /* ---------- case ---------- */
   main{flex:1; display:grid; place-items:center; padding:6px 22px 54px; overflow:auto}
   #case{
@@ -196,6 +198,7 @@
 <header>
   <div class="brand">SLOT<b>CASE</b></div>
   <nav id="boards"></nav>
+  <span id="total"></span>
   <span id="capacity"></span>
   <button class="icon-btn" id="menu-btn" title="Case settings">···</button>
 </header>
@@ -228,7 +231,7 @@
   <div class="keys">
     <kbd>type</kbd> new item &nbsp;<kbd>paste lines</kbd> many items<br>
     <kbd>R</kbd> rotate &nbsp;<kbd>⌫</kbd> remove &nbsp;<kbd>←↑↓→</kbd> nudge<br>
-    <kbd>Esc</kbd> deselect &nbsp;<kbd>Enter</kbd> done editing<br><kbd>+</kbd><kbd>−</kbd><kbd>0</kbd> zoom &nbsp; drag case edges to resize it
+    <kbd>Esc</kbd> deselect &nbsp;<kbd>Enter</kbd> done editing<br><kbd>+</kbd><kbd>−</kbd><kbd>0</kbd> zoom &nbsp; drag case edges to resize it<br>put ₹499 in a note and it counts toward the total up top
   </div>
 </div>
 <input type="file" id="file" accept="application/json" hidden>
@@ -315,7 +318,18 @@ function render(){
   };
   nav.appendChild(add);
 
-  /* capacity */
+  /* capacity + ₹ price recognizer (totals live outside the case) */
+  const priceOf = i => {
+    const m = ((i.title||"")+" "+(i.note||"")).match(/₹\s*([\d,]+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1].replace(/,/g,"")) * (i.count||1) : 0;
+  };
+  const priced = items().map(i=>[i,priceOf(i)]).filter(([,v])=>v>0);
+  const totalEl = document.getElementById("total");
+  if(priced.length){
+    const sum = priced.reduce((s,[,v])=>s+v,0);
+    totalEl.textContent = "₹" + sum.toLocaleString("en-IN",{maximumFractionDigits:2});
+    totalEl.title = priced.map(([i,v])=>i.title+" — ₹"+v.toLocaleString("en-IN")).join("\n");
+  } else { totalEl.textContent=""; totalEl.title=""; }
   const used = items().reduce((s,i)=>s+i.w*i.h,0);
   document.getElementById("capacity").textContent = used + " / " + (b.cols*b.rows);
 
